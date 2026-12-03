@@ -204,7 +204,7 @@ namespace AudioShare
                         string ip = groupIP.Value;
                         if (!int.TryParse(groupPort?.Value ?? string.Empty, out int port))
                         {
-                            port = 80;
+                            port = 8088;
                         }
                         if (!await EnsureDevice(ip, port))
                         {
@@ -532,7 +532,12 @@ namespace AudioShare
                     await client.GetStream().WriteAsync(data, 0, data.Length);
                 }
                 await client.GetStream().FlushAsync();
-                await client.GetStream().ReadAsync(new byte[1], 0, 1);
+                var readTask = client.GetStream().ReadAsync(new byte[1], 0, 1);
+                // 对端可能不是音频服务（如误填了 HTTP 管理端口），不会回应答字节，加超时防止转圈
+                if (await Task.WhenAny(readTask, Task.Delay(3000)) == readTask)
+                {
+                    await readTask;
+                }
             }
             catch (Exception)
             {

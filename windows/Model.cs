@@ -70,27 +70,38 @@ namespace AudioShare
                 {
                     _udpListener = new UdpClient(i);
                     _udpListener.EnableBroadcast = true;
+                    break;
                 }
                 catch (Exception)
                 {
+                    _udpListener = null;
                 }
             }
             if (_udpListener == null) return;
             while (true)
             {
-                await Task.Delay(1000);
-                UdpReceiveResult result = await _udpListener.ReceiveAsync();
-                if (result.Buffer.Length > 26) continue;
-                string message = Encoding.UTF8.GetString(result.Buffer);
-                Logger.Info("Received message " + result.RemoteEndPoint.Address.ToString());
-                var messages = message.Split('@');
-                if (messages.Length < 2 || messages[0] != "picapico-audio-share") continue;
-                if (int.TryParse(messages[1], out int port) && port > 0 && port < 65535)
+                try
                 {
-                    _dispatcher.Invoke(() =>
+                    await Task.Delay(1000);
+                    UdpReceiveResult result = await _udpListener.ReceiveAsync();
+                    if (result.Buffer.Length > 64) continue;
+                    string message = Encoding.UTF8.GetString(result.Buffer);
+                    Logger.Info("Received message " + result.RemoteEndPoint.Address.ToString());
+                    var messages = message.Split('@');
+                    if (messages.Length < 2 || messages[0] != "picapico-audio-share") continue;
+                    if (int.TryParse(messages[1], out int port) && port > 0 && port < 65535)
                     {
-                        AddIPSpeaker(result.RemoteEndPoint.Address.ToString(), port);
-                    });
+                        _dispatcher.Invoke(() =>
+                        {
+                            AddIPSpeaker(result.RemoteEndPoint.Address.ToString(), port);
+                        });
+                    }
+                }
+                catch (Exception e)
+                {
+                    // Windows 上发往未监听端口的广播会触发 ICMP 不可达，使 ReceiveAsync 抛异常，
+                    // 若不捕获整个监听循环会静默终止，导致自动发现永久失效
+                    Logger.Info("udp receive error: " + e.Message);
                 }
             }
         }
@@ -424,10 +435,10 @@ namespace AudioShare
             string id = $"{ip}:{port}";
             if (!_settings.IPDevices.Any(m => m.Id == id))
             {
-                _settings.IPDevices.Add(new Settings.Device(id, AudioChannel.None));
+                _settings.IPDevices.Add(new Settings.Device(id, AudioChannel.Stereo));
                 if (!IsUSB)
                 {
-                    var speaker = new Speaker(_dispatcher, id, AudioChannel.None);
+                    var speaker = new Speaker(_dispatcher, id, AudioChannel.Stereo);
                     speaker.Remove += OnRemoveSpeaker;
                     speaker.ConnectStatusChanged += OnConnectStatusChanged;
                     Speakers.Add(speaker);

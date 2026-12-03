@@ -21,6 +21,17 @@ English | [简体中文](./README.md)
    + Muting uses the system endpoint mute, so WASAPI loopback capture is unaffected; with "Follow system" on, you can drag the Windows volume slider or use the keyboard volume keys to control the phone volume.
    + The toggle state is persisted, and PC audio is restored on exit.
 
+3. **Wi-Fi connection reliability (Windows)**
+   + Timeouts added to the handshake ack and Stop request, fixing the infinite spinner when connecting fails.
+   + Fixed the UDP discovery loop dying silently on exceptions, and the broadcast message length filter that blocked auto-discovery. Phones on the LAN now appear in the device list automatically (stereo by default) - no manual IP/port entry needed.
+   + Missing port in an address now defaults to 8088 (audio port) instead of the wrong 80.
+
+4. **Android keep-alive & port settings**
+   + The foreground notification is now always on (previously only during playback) to resist OEM background freezing.
+   + New in-app Settings: 1-pixel keep-alive toggle (hidden on screen off), accessibility keep-alive, root keep-alive (battery whitelist etc.), and a shortcut to ignore battery optimization.
+   + Audio and management ports can be changed in the app (defaults 8088 / 8080); the service restarts automatically to apply.
+   + Note: the phone screen shows two addresses - `IP:8088` is the audio port for the Windows app, while `http://IP:8080` is the browser remote-management page.
+
 AudioShare is an application that allows you to transfer real-time sound from your Windows computer to Android devices for playback. It supports multiple Android devices to connect simultaneously and can play different sounds according to different channels. You can connect your device through a USB data cable or Wi Fi network.
 
 ## Features

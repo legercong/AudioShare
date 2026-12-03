@@ -7,4 +7,18 @@
     <string name="musiche">音乐和</string>
     <string name="musiche_closed">音乐和已关闭</string>
     <string name="effective_after_restart">重启后生效</string>
+    <string name="settings">设置</string>
+    <string name="keepalive_title">后台保活</string>
+    <string name="keepalive_notification_desc">通知栏保活：音频播放时自动开启前台通知，无需设置。</string>
+    <string name="keepalive_1px">1 像素保活（息屏自动隐藏）</string>
+    <string name="keepalive_accessibility">无障碍保活</string>
+    <string name="keepalive_root">Root 保活（白名单+忽略优化）</string>
+    <string name="keepalive_battery">忽略电池优化</string>
+    <string name="port_title">端口设置</string>
+    <string name="port_desc">音频端口供 Windows 端连接，管理端口供浏览器打开远程管理页面；修改后自动重启服务生效。</string>
+    <string name="audio_port">音频端口：</string>
+    <string name="http_port">管理端口：</string>
+    <string name="port_apply">应用端口设置</string>
+    <string name="port_invalid">端口无效，需为 1024–65535</string>
+    <string name="accessibility_not_enabled">请在 设置→无障碍 中开启"音频同享"</string>
 </resources>

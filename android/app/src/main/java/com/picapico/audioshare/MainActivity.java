@@ -6,8 +6,10 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.provider.Settings;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.media.AudioManager;
@@ -21,6 +23,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.CompoundButton;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
@@ -86,6 +89,143 @@ public class MainActivity extends AppCompatActivity {
                 Manifest.permission.ACCESS_WIFI_STATE
         }, 1);
         managerSwitch.setOnClickListener(this::onHttpServerRunningChanged);
+        findViewById(R.id.buttonSettings).setOnClickListener(v -> showSettingsDialog());
+    }
+
+    @SuppressLint("NonConstantResourceId")
+    private void showSettingsDialog() {
+        View content = getLayoutInflater().inflate(R.layout.dialog_settings, null);
+        androidx.appcompat.widget.SwitchCompat switch1px = content.findViewById(R.id.switch1px);
+        android.widget.Button btnAccessibility = content.findViewById(R.id.buttonAccessibility);
+        android.widget.Button btnRoot = content.findViewById(R.id.buttonRoot);
+        android.widget.Button btnBattery = content.findViewById(R.id.buttonBattery);
+        android.widget.EditText editAudioPort = content.findViewById(R.id.editAudioPort);
+        android.widget.EditText editHttpPort = content.findViewById(R.id.editHttpPort);
+        android.widget.Button btnApplyPorts = content.findViewById(R.id.buttonApplyPorts);
+
+        SharedPreferences prefs = getSharedPreferences("app", Context.MODE_PRIVATE);
+        switch1px.setChecked(prefs.getBoolean("keep-alive-1px", false));
+        editAudioPort.setText(String.valueOf(prefs.getInt("audio-port", 8088)));
+        editHttpPort.setText(String.valueOf(prefs.getInt("http-port", 8080)));
+
+        androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.settings)
+                .setView(content)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+
+        switch1px.setOnCheckedChangeListener((b, checked) -> {
+            prefs.edit().putBoolean("keep-alive-1px", checked).apply();
+            if (checked) {
+                Intent intent = new Intent(this, KeepAliveActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+            } else {
+                KeepAliveActivity.close();
+            }
+        });
+
+        btnAccessibility.setOnClickListener(v -> {
+            if (isAccessibilityEnabled()) {
+                Toast.makeText(this, R.string.connected, Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, R.string.accessibility_not_enabled, Toast.LENGTH_LONG).show();
+            }
+            try {
+                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            } catch (Exception ignored) {
+            }
+        });
+
+        btnRoot.setOnClickListener(v -> runRootKeepAlive(prefs));
+
+        btnBattery.setOnClickListener(v -> {
+            try {
+                Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                intent.setData(Uri.parse("package:" + getPackageName()));
+                startActivity(intent);
+            } catch (Exception e) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:" + getPackageName())));
+                } catch (Exception ignored) {
+                }
+            }
+        });
+
+        btnApplyPorts.setOnClickListener(v -> {
+            int audioPort = parsePort(editAudioPort.getText().toString());
+            int httpPort = parsePort(editHttpPort.getText().toString());
+            if (audioPort <= 0 || httpPort <= 0) {
+                Toast.makeText(this, R.string.port_invalid, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            prefs.edit().putInt("audio-port", audioPort).putInt("http-port", httpPort).apply();
+            dialog.dismiss();
+            Intent service = new Intent(this, TcpService.class);
+            stopService(service);
+            startService(service);
+            bindService(service, connection, Context.BIND_AUTO_CREATE);
+        });
+
+        dialog.show();
+    }
+
+    private static int parsePort(String text) {
+        try {
+            int port = Integer.parseInt(text.trim());
+            return (port >= 1024 && port <= 65535) ? port : -1;
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    private boolean isAccessibilityEnabled() {
+        try {
+            String enabled = Settings.Secure.getString(getContentResolver(),
+                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            return enabled != null && enabled.contains(getPackageName() + "/" + KeepAliveAccessibilityService.class.getName());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void runRootKeepAlive(SharedPreferences prefs) {
+        new Thread(() -> {
+            String pkg = getPackageName();
+            String[] cmds = {
+                    "dumpsys deviceidle whitelist +" + pkg,
+                    "am set-standby-bucket " + pkg + " 10",
+                    "cmd appops set " + pkg + " RUN_ANY_IN_BACKGROUND allow"
+            };
+            boolean ok = true;
+            String error = "";
+            try {
+                Process process = Runtime.getRuntime().exec("su");
+                java.io.DataOutputStream os = new java.io.DataOutputStream(process.getOutputStream());
+                for (String cmd : cmds) {
+                    os.writeBytes(cmd + "\n");
+                }
+                os.writeBytes("exit\n");
+                os.flush();
+                int exit = process.waitFor();
+                ok = exit == 0;
+            } catch (Exception e) {
+                ok = false;
+                error = e.getMessage() == null ? "" : e.getMessage();
+            }
+            final boolean success = ok;
+            final String err = error;
+            runOnUiThread(() -> {
+                if (success) {
+                    prefs.edit().putBoolean("root-keepalive", true).apply();
+                    Toast.makeText(this, R.string.connected, Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, getString(R.string.keepalive_root) + " ✗ " + err,
+                            Toast.LENGTH_LONG).show();
+                }
+            });
+        }).start();
     }
 
     private void onHttpServerRunningChanged(View v) {

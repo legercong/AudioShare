@@ -73,9 +73,15 @@ public class TcpService extends NotificationService {
         super.onCreate();
         mWakeLockManager = new WakeLockManager(this);
         Log.i(TAG, "Service on created");
+        mSharedPreferences = getSharedPreferences("app", Context.MODE_PRIVATE);
+        // 常驻前台通知保活（开机自启场景可能受后台启动 FGS 限制，失败则退回播放时再开启）
+        try {
+            initNotification();
+        } catch (Exception e) {
+            Log.e(TAG, "start foreground early error: " + e);
+        }
         new Thread(this::startLocalServer).start();
         new Thread(this::startServer).start();
-        mSharedPreferences = getSharedPreferences("app", Context.MODE_PRIVATE);
         if(mSharedPreferences.getBoolean("http-server", true)){
             this.startHttpServer();
         }
@@ -269,7 +275,7 @@ public class TcpService extends NotificationService {
     private void startHttpServer(){
         if(httpServer != null) return;
         Log.i(TAG, "prepare http start server");
-        int port = NetworkUtils.getFreePort(Build.MANUFACTURER.equalsIgnoreCase("phicomm") ? 8090 : 8080);
+        int port = NetworkUtils.getFreePort(Build.MANUFACTURER.equalsIgnoreCase("phicomm") ? 8090 : mSharedPreferences.getInt("http-port", 8080));
         this.setHttpPort(port);
         httpServer = new HttpServer(getApplicationContext(), port).start();
         httpServer.getAudioPlayer().setMediaMetaChangedListener(new AudioPlayer.OnMediaMetaChangedListener() {
@@ -291,7 +297,7 @@ public class TcpService extends NotificationService {
     private void startServer(){
         Log.i(TAG, "prepare tcp start server");
         try {
-            int port = NetworkUtils.getFreePort();
+            int port = NetworkUtils.getFreePort(mSharedPreferences.getInt("audio-port", 8088));
             serverSocket = new ServerSocket(port);
             if(mListener != null){
                 mListener.onMessage();

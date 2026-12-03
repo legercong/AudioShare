@@ -6,4 +6,18 @@
     <string name="musiche">Musiche</string>
     <string name="musiche_closed">Musiche closed</string>
     <string name="effective_after_restart">Effective after restart</string>
+    <string name="settings">Settings</string>
+    <string name="keepalive_title">Keep alive</string>
+    <string name="keepalive_notification_desc">Foreground notification: enabled automatically when audio is playing.</string>
+    <string name="keepalive_1px">1-pixel keep-alive (hide on screen off)</string>
+    <string name="keepalive_accessibility">Accessibility keep-alive</string>
+    <string name="keepalive_root">Root keep-alive (foreground service)</string>
+    <string name="keepalive_battery">Battery optimization</string>
+    <string name="port_title">Port</string>
+    <string name="port_desc">Change audio/management ports. Effective after restart.</string>
+    <string name="audio_port">Audio port:</string>
+    <string name="http_port">Management port:</string>
+    <string name="port_apply">Apply (restart required)</string>
+    <string name="port_invalid">Invalid port, must be 1024–65535</string>
+    <string name="accessibility_not_enabled">Please enable in Settings → Accessibility</string>
 </resources>
