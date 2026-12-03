@@ -1,8 +1,23 @@
-# AudioShare - Real time sharing of Windows audio to Android devices
+# AudioShare (64-bit mod) - Real time sharing of Windows audio to Android devices
 
-[![image](https://img.shields.io/github/v/release/hehang0/AudioShare.svg?label=latest)](https://github.com/HeHang0/AudioShare/releases)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
 
 English | [简体中文](./README.md)
+
+> **Derived work notice**: This repository is a modified version based on [HeHang0/AudioShare](https://github.com/HeHang0/AudioShare) **v1.7.9** and is not the original project. Copyright of the original project belongs to its author HeHang0. This repository is distributed under the original **Apache License 2.0**, retaining the original copyright and license notices (see [LICENSE](./LICENSE)).
+
+## Changes in this repository (vs. original)
+
+1. **Android built for 64-bit**
+   + APK ABI changed from `armeabi-v7a` (32-bit) to `arm64-v8a` (64-bit), running natively on 64-bit systems.
+   + The FLAC extension ships an arm64-v8a native library and the rest of the dependencies are pure Java, so functionality is unaffected.
+   + Note: a 32-bit build cannot be installed over a 64-bit build; uninstall the old version first.
+
+2. **Windows "Phone only" toggle**
+   + A new toggle is added on the volume row, **enabled by default**: when a device is connected the PC speaker is muted and only the phones play; it auto-restores when all devices disconnect.
+   + Turning it off keeps the original behavior: PC and phones play together.
+   + Muting uses the system endpoint mute, so WASAPI loopback capture is unaffected; with "Follow system" on, you can drag the Windows volume slider or use the keyboard volume keys to control the phone volume.
+   + The toggle state is persisted, and PC audio is restored on exit.
 
 AudioShare is an application that allows you to transfer real-time sound from your Windows computer to Android devices for playback. It supports multiple Android devices to connect simultaneously and can play different sounds according to different channels. You can connect your device through a USB data cable or Wi Fi network.
 
@@ -61,4 +76,9 @@ AudioShare is an application that allows you to transfer real-time sound from yo
 
 ### Download
 
-+ [Release](https://github.com/HeHang0/AudioShare/releases/latest)
++ [Original releases](https://github.com/HeHang0/AudioShare/releases/latest) (this repository only modifies code; no prebuilt binaries from the original release page are provided)
+
+## License & Credits
+
++ This project is distributed under the original [Apache License 2.0](./LICENSE).
++ Thanks to [HeHang0](https://github.com/HeHang0) for the original AudioShare and [Musiche](https://github.com/HeHang0/Musiche) projects.

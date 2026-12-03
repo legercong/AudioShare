@@ -1,12 +1,25 @@
-# AudioShare - 将 Windows 音频实时分享到安卓设备
+# AudioShare（64 位修改版）- 将 Windows 音频实时分享到安卓设备
 
-[![image](https://img.shields.io/github/v/release/hehang0/AudioShare.svg?label=latest)](https://github.com/HeHang0/AudioShare/releases)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
 
 [English](./README.en.md) | 简体中文
 
-AudioShare 是一款可以让您将 Windows 电脑的声音实时传输到安卓设备播放的应用。它支持多台安卓设备同时连接，并可以根据不同声道播放不同的声音。您可以通过 USB 数据线或 Wi-Fi 网络连接您的设备。
+> **派生声明**：本仓库基于 [HeHang0/AudioShare](https://github.com/HeHang0/AudioShare) **v1.7.9** 修改而来，非原始项目。原始项目的著作权归作者 HeHang0 所有，本仓库遵循其 **Apache License 2.0** 开源协议分发，并保留原版权与许可声明（见 [LICENSE](./LICENSE)）。
 
-## 功能特色
+## 本仓库相对原版的修改
+
+1. **Android 端改为 64 位编译**
+   + APK 的 ABI 由 `armeabi-v7a`（32 位）改为 `arm64-v8a`（64 位），可在 64 位系统上原生运行。
+   + FLAC 解码扩展自带 arm64-v8a 原生库，其余依赖均为纯 Java，功能不受影响。
+   + 注意：32 位旧版 APK 无法直接覆盖安装 64 位版本，需先卸载旧版。
+
+2. **Windows 端新增"手机单独发声"开关**
+   + 主界面音量行新增开关，**默认开启**：连接设备后自动静音电脑扬声器，仅手机发声；全部断开后自动恢复电脑发声。
+   + 关闭开关则与原版行为一致：电脑与手机同时发声。
+   + 静音采用系统端点静音（Mute）实现，WASAPI loopback 采集不受影响；开启"跟随系统"时，可直接拖动 Windows 音量条或使用键盘音量键同步调节手机音量。
+   + 开关状态持久化保存，退出程序时自动恢复电脑发声。
+
+## 功能特色（原版）
 
 + 实时传输: 将 Windows 电脑的声音实时传输到安卓设备，延迟低，音质高。
 + 多设备支持: 支持多台安卓设备同时连接，可根据不同声道播放不同的声音。
@@ -18,14 +31,16 @@ AudioShare 是一款可以让您将 Windows 电脑的声音实时传输到安卓
 
 ### Windows 端
 
-1. 从 [Release页面](https://github.com/HeHang0/AudioShare/releases/latest) 下载 AudioShare.exe、AudioShare.apk、adb.exe、AdbWinApi.dll、AdbWinUsbApi.dll（如果仅用于wifi连接或已经安装adb可忽略后面三个adb相关文件）。
+1. 下载 AudioShare.exe、AudioShare.apk、adb.exe、AdbWinApi.dll、AdbWinUsbApi.dll（如果仅用于wifi连接或已经安装adb可忽略后面三个adb相关文件；本仓库未提供预编译产物，可自行构建，见下文"构建"）。
 2. 打开 AudioShare.exe 软件。
 3. 选择连接方式：
    + USB 连接: 将 Windows 电脑和安卓设备连接到同一根 USB 数据线。
    + Wi-Fi 连接: 确保 Windows 电脑和安卓设备连接到同一个 Wi-Fi 网络。
-4. USB 连接: 选择 “USB 设备” 下拉菜单中的设备，然后点击 “连接” 按钮。
-5. Wi-Fi 连接: 输入安卓设备的 IP 地址和端口号 (默认端口号为 8088)，然后点击 “连接” 按钮（使用WiFi连接时Windows端会自动检测当前局域网可用的Android设备）。
+4. USB 连接: 选择 "USB 设备" 下拉菜单中的设备，然后点击 "连接" 按钮。
+5. Wi-Fi 连接: 输入安卓设备的 IP 地址和端口号 (默认端口号为 8088)，然后点击 "连接" 按钮（使用WiFi连接时Windows端会自动检测当前局域网可用的Android设备）。
 6. 连接成功后，您就可以在安卓设备上听到 Windows 电脑的声音了。
+7. 如需电脑与手机同时发声，请在主界面关闭"手机单独发声"开关（本仓库新增，默认开启）。
+
 ![image](./images/windows.png)
 ![image](./images/windows-wifi.png)
 
@@ -36,6 +51,7 @@ AudioShare 是一款可以让您将 Windows 电脑的声音实时传输到安卓
 3. 如果您使用的是 USB 连接，请等待应用自动安装。
 4. 如果您使用的是 Wi-Fi 连接，请确保您的 Windows 电脑和安卓设备连接到同一个 Wi-Fi 网络。
 5. 连接成功后，您就可以在安卓设备上听到 Windows 电脑的声音了。
+
 ![image](./images/android.png)
 
 ## 高级功能
@@ -57,8 +73,20 @@ AudioShare 是一款可以让您将 Windows 电脑的声音实时传输到安卓
 1. 在多个安卓设备上安装 AudioShare 应用。
 2. 在所有设备上打开 AudioShare 应用后会自动发现局域网设备并连接
 3. 默认会自动连接并同步播放，如需禁用多机互联功能可在设置界面关闭。
+
 ![image](./images/remote.png)
 
-### 下载
+## 构建
 
-+ [最新版本](https://github.com/HeHang0/AudioShare/releases/latest)
++ **Android（64 位 APK）**：需要 JDK 17 与 Android SDK（platform 34），在 `android/` 目录执行 `./gradlew assembleRelease`，产物位于 `android/app/build/outputs/apk/release/app-release.apk`。
++ **Windows**：需要 .NET SDK，在 `windows/` 目录执行 `dotnet build -c Release -f net462`（net462 目标免安装运行时，Win10/11 可直接运行）。
+
+## 原版项目
+
++ 原始仓库: [HeHang0/AudioShare](https://github.com/HeHang0/AudioShare)
++ 原版发布页: [Releases](https://github.com/HeHang0/AudioShare/releases)（本仓库仅修改代码，未提供原版发布页的预编译下载）
+
+## 许可与致谢
+
++ 本项目遵循原始项目的 [Apache License 2.0](./LICENSE)。
++ 感谢原作者 [HeHang0](https://github.com/HeHang0) 开源 AudioShare 与 [Musiche](https://github.com/HeHang0/Musiche) 项目。
