@@ -227,7 +227,13 @@ namespace AudioShare
                     await WriteTcp(sampleRateBytes);
                     var channelBytes = BitConverter.GetBytes(_channel == AudioChannel.Stereo ? 12 : 4);
                     await WriteTcp(channelBytes);
-                    await tcpClient.GetStream().ReadAsync(new byte[1], 0, 1);
+                    var ackTask = tcpClient.GetStream().ReadAsync(new byte[1], 0, 1);
+                    // 手机被后台冻结等异常下不会回 ack，加 5 秒超时避免连接状态无限转圈
+                    if (await Task.WhenAny(ackTask, Task.Delay(5000)) != ackTask)
+                    {
+                        throw new Exception("handshake timeout");
+                    }
+                    await ackTask;
                     _ = _dispatcher.InvokeAsync(() =>
                     {
                         AudioManager.StartCapture();
@@ -351,6 +357,8 @@ namespace AudioShare
             if (result.Contains(Utils.VersionName))
             {
                 await Utils.RunAdbShellCommandAsync(adbClient, "am start -W -n com.picapico.audioshare/.MainActivity", device);
+                // 重启或升级后电池优化白名单会失效，后台冻结导致 Wi-Fi 握手无响应，这里每次连接前重新加入
+                await Utils.RunAdbShellCommandAsync(adbClient, "dumpsys deviceidle whitelist +com.picapico.audioshare", device);
                 return true;
             }
             string appPath = Process.GetCurrentProcess()?.MainModule.FileName ?? string.Empty;
@@ -377,6 +385,7 @@ namespace AudioShare
             if (result.Contains(Utils.VersionName))
             {
                 await Utils.RunAdbShellCommandAsync(adbClient, "am start -W -n com.picapico.audioshare/.MainActivity", device);
+                await Utils.RunAdbShellCommandAsync(adbClient, "dumpsys deviceidle whitelist +com.picapico.audioshare", device);
                 return true;
             }
             MessageBox.Show(Application.Current.MainWindow,
