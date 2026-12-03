@@ -228,6 +228,7 @@ namespace AudioShare
         private void Exit(object sender, RoutedEventArgs e)
         {
             notifyIcon.Dispose();
+            AudioManager.SetMute(false);
             _model.Stop();
             AudioManager.SetDevice(null, 0);
             _model.ResetSpeakerSetting();

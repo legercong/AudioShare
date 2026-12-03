@@ -179,9 +179,12 @@
             <StackPanel Orientation="Horizontal" Margin="0 5 0 0">
                 <Label Margin="0" Content="{DynamicResource volume}" VerticalAlignment="Bottom" Padding="0"/>
                 <Label Content="{Binding Volume}" HorizontalContentAlignment="Center" Width="25" Margin="5 0" VerticalAlignment="Bottom" Padding="0"/>
-                <Slider Width="219" Height="16" MinHeight="16" Maximum="100" Margin="0" IsEnabled="{Binding VolumeCustom}" Value="{Binding Volume}" VerticalAlignment="Bottom"/>
+                <Slider Width="130" Height="16" MinHeight="16" Maximum="100" Margin="0" IsEnabled="{Binding VolumeCustom}" Value="{Binding Volume}" VerticalAlignment="Bottom"/>
                 <Label Content="{DynamicResource followSystem}" Margin="5 0 5 0" VerticalAlignment="Bottom" Padding="0"/>
                 <ui:ToggleSwitch IsChecked="{Binding VolumeFollowSystem}" Width="40" Height="20" VerticalAlignment="Bottom"/>
+                <Label Content="{DynamicResource phoneOnly}" Margin="10 0 5 0" VerticalAlignment="Bottom" Padding="0"/>
+                <ui:ToggleSwitch IsChecked="{Binding PhoneOnly}" Width="40" Height="20" VerticalAlignment="Bottom"
+                                 ToolTip="{DynamicResource phoneOnlyTips}"/>
             </StackPanel>
             <ui:Button Appearance="Danger"  Height="30" Width="400" Margin="0 10 0 0"
                        Content="{DynamicResource exit}" Click="Exit" />

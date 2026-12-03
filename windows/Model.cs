@@ -164,7 +164,7 @@ namespace AudioShare
                 {
                     try
                     {
-                        Volume = mDevice.AudioEndpointVolume.Mute ? 0 : (int)(mDevice.AudioEndpointVolume.MasterVolumeLevelScalar * 100);
+                        Volume = mDevice.AudioEndpointVolume.Mute && !AudioManager.MutedByApp ? 0 : (int)(mDevice.AudioEndpointVolume.MasterVolumeLevelScalar * 100);
                     }
                     catch (Exception)
                     {
@@ -260,7 +260,7 @@ namespace AudioShare
                     {
                         try
                         {
-                            Volume = mDevice.AudioEndpointVolume.Mute ? 0 : (int)(mDevice.AudioEndpointVolume.MasterVolumeLevelScalar * 100);
+                            Volume = mDevice.AudioEndpointVolume.Mute && !AudioManager.MutedByApp ? 0 : (int)(mDevice.AudioEndpointVolume.MasterVolumeLevelScalar * 100);
                         }
                         catch (Exception)
                         {
@@ -271,6 +271,27 @@ namespace AudioShare
             }
         }
         public bool VolumeCustom => !_settings.VolumeFollowSystem;
+
+        /// <summary>
+        /// 手机单独发声：开启后有设备连接时静音电脑扬声器，关闭则电脑与手机同时发声
+        /// </summary>
+        public bool PhoneOnly
+        {
+            get => _settings.PhoneOnly;
+            set
+            {
+                if (_settings.PhoneOnly == value) return;
+                _settings.PhoneOnly = value;
+                _settings.Save();
+                ApplyMute();
+                OnPropertyChanged(nameof(PhoneOnly));
+            }
+        }
+
+        public void ApplyMute()
+        {
+            AudioManager.SetMute(_settings.PhoneOnly && Connected);
+        }
 
         public bool AcrylicVisible => Utils.IsAcrylicSupported;
 
@@ -539,6 +560,7 @@ namespace AudioShare
                 ConnectedCount = Speakers.Where(m => m.Connected).Count();
             }
             ConnectingCount = Speakers.Where(m => m.Connecting).Count();
+            ApplyMute();
             Logger.Info("connect status changed end");
         }
 

@@ -25,4 +25,6 @@
     <s:String x:Key="dataCompression">Data Compression</s:String>
     <s:String x:Key="windowAcrylic">Transparent</s:String>
     <s:String x:Key="effectiveAfterRestart">Effective after restart</s:String>
+    <s:String x:Key="phoneOnly">Phone only</s:String>
+    <s:String x:Key="phoneOnlyTips">Mute the PC while connected, sound plays only on phones; disable to play on both. With "Follow system" on, the system volume (tray slider / volume keys) controls the phone volume</s:String>
 </ResourceDictionary>

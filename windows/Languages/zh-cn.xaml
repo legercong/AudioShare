@@ -25,4 +25,6 @@
     <s:String x:Key="dataCompression">数据压缩</s:String>
     <s:String x:Key="windowAcrylic">窗口透明</s:String>
     <s:String x:Key="effectiveAfterRestart">重启后生效</s:String>
+    <s:String x:Key="phoneOnly">手机单独发声</s:String>
+    <s:String x:Key="phoneOnlyTips">开启后连接时电脑静音，仅手机发声；关闭则电脑与手机同时发声。开启"跟随系统"后可用系统音量（托盘滑条/音量键）调节手机音量</s:String>
 </ResourceDictionary>

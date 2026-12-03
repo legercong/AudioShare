@@ -29,6 +29,23 @@ namespace AudioShare
 
         public static int SampleRate => _sampleRate;
 
+        /// <summary>
+        /// 是否由本应用静音了电脑扬声器（手机单独发声模式）
+        /// </summary>
+        public static bool MutedByApp { get; private set; }
+
+        public static void SetMute(bool mute)
+        {
+            MutedByApp = mute;
+            try
+            {
+                if (_device != null) _device.AudioEndpointVolume.Mute = mute;
+            }
+            catch (Exception)
+            {
+            }
+        }
+
         public static void SetDevice(MMDevice device, int sampleRate)
         {
             Logger.Info("set device start");
@@ -41,12 +58,20 @@ namespace AudioShare
             if (_device != null)
             {
                 _device.AudioEndpointVolume.OnVolumeNotification -= OnVolumeChange;
+                if (MutedByApp)
+                {
+                    try { _device.AudioEndpointVolume.Mute = false; } catch (Exception) { }
+                }
             }
             if(device == null && sampleRate == 0)
             {
                 _device?.Dispose();
             }
             _device = device;
+            if (_device != null && MutedByApp)
+            {
+                try { _device.AudioEndpointVolume.Mute = true; } catch (Exception) { }
+            }
             OnVolumeNotification?.Invoke(null, (int)((_device?.AudioEndpointVolume.MasterVolumeLevelScalar ?? 0) * 100));
             _sampleRate = sampleRate;
             if (_device == null)
@@ -96,12 +121,16 @@ namespace AudioShare
         private static CancellationTokenSource SetRemoteVolumeCancel = null;
         private static async void OnVolumeChange(AudioVolumeNotificationData data)
         {
+            if (MutedByApp && !data.Muted)
+            {
+                try { if (_device != null) _device.AudioEndpointVolume.Mute = true; } catch (Exception) { }
+            }
             SetRemoteVolumeCancel?.Cancel();
             SetRemoteVolumeCancel = new CancellationTokenSource();
             CancellationToken token = SetRemoteVolumeCancel.Token;
             await Task.Delay(200);
             if (token.IsCancellationRequested) return;
-            OnVolumeNotification?.Invoke(null, data.Muted ? 0 : (int)(data.MasterVolume * 100));
+            OnVolumeNotification?.Invoke(null, data.Muted && !MutedByApp ? 0 : (int)(data.MasterVolume * 100));
         }
 
         private static void SendAudioData(object sender, WaveInEventArgs e)
