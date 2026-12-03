@@ -1,8 +1,12 @@
-# AudioShare（64 位修改版）- 将 Windows 音频实时分享到安卓设备
+# AudioShare（64 位修改版）：Windows 电脑声音实时同步到安卓手机，手机当电脑音箱
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
 
 [English](./README.en.md) | 简体中文
+
+**把安卓手机变成 Windows 电脑的无线音箱**：AudioShare 在电脑端通过 WASAPI loopback 实时采集系统声音，经 USB 数据线（ADB）或 Wi-Fi 推流到一台或多台安卓设备播放，支持按声道（立体声/左/右）分流、多设备同步播放和云端音乐远程控制（网易云/QQ/咪咕）。本修改版将 Android APK 编译为 64 位（arm64-v8a），并新增"手机单独发声"开关——连接后自动静音电脑，声音只在手机播放。
+
+常见搜索场景：手机当电脑音箱、电脑声音同步到手机、Windows 音频无线传输到 Android、电脑音乐手机上播放、手机做电脑外放/音响、低延迟音频推流。
 
 > **派生声明**：本仓库基于 [HeHang0/AudioShare](https://github.com/HeHang0/AudioShare) **v1.7.9** 修改而来，非原始项目。原始项目的著作权归作者 HeHang0 所有，本仓库遵循其 **Apache License 2.0** 开源协议分发，并保留原版权与许可声明（见 [LICENSE](./LICENSE)）。
 

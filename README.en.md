@@ -1,8 +1,10 @@
-# AudioShare (64-bit mod) - Real time sharing of Windows audio to Android devices
+# AudioShare (64-bit mod): Stream Windows PC audio to Android phones in real time - use your phone as PC speakers
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
 
 English | [简体中文](./README.md)
+
+**Turn your Android phone into wireless speakers for your Windows PC.** AudioShare captures system audio on Windows via WASAPI loopback and streams it in real time to one or more Android devices over USB (ADB) or Wi-Fi, with per-channel routing (stereo / left / right), multi-device synchronized playback, and remote cloud-music control (NetEase / QQ / Migu). This fork builds the Android APK for 64-bit (arm64-v8a) and adds a "Phone only" toggle that mutes the PC so sound plays only on the phones.
 
 > **Derived work notice**: This repository is a modified version based on [HeHang0/AudioShare](https://github.com/HeHang0/AudioShare) **v1.7.9** and is not the original project. Copyright of the original project belongs to its author HeHang0. This repository is distributed under the original **Apache License 2.0**, retaining the original copyright and license notices (see [LICENSE](./LICENSE)).
 
