@@ -21,4 +21,5 @@
     <string name="port_apply">应用端口设置</string>
     <string name="port_invalid">端口无效，需为 1024–65535</string>
     <string name="accessibility_not_enabled">请在 设置→无障碍 中开启"音频同享"</string>
+    <string name="battery_applied">已关闭电池优化（root）</string>
 </resources>

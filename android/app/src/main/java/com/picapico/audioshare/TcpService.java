@@ -51,6 +51,7 @@ import java.util.concurrent.Executors;
 public class TcpService extends NotificationService {
     private static final String TAG = "AudioShareService";
     private static final String HEAD = "picapico-audio-share";
+    public static final String ACTION_REBIND_PORTS = "com.picapico.audioshare.REBIND_PORTS";
     public  static final String CHANNEL_ID = "com.picapico.audio_share";
     public static int NOTIFICATION_ID = 1;
     private final IBinder binder = new TcpBinder();
@@ -90,7 +91,37 @@ public class TcpService extends NotificationService {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         Log.i(TAG, "Service on start command");
+        if (intent != null && ACTION_REBIND_PORTS.equals(intent.getAction())) {
+            rebindPorts();
+        }
         return START_STICKY;
+    }
+
+    /**
+     * 端口设置变更后不停服重启（绑定中的服务 stopService 不会销毁），
+     * 直接关闭旧监听并按新 prefs 重新开启。
+     */
+    private void rebindPorts() {
+        Log.i(TAG, "rebind ports");
+        try {
+            if (serverSocket != null) {
+                serverSocket.close();
+                serverSocket = null;
+            }
+        } catch (IOException e) {
+            Log.e(TAG, "close audio server error: " + e);
+        }
+        new Thread(this::startServer).start();
+        if (httpServer != null) {
+            httpServer.stop();
+            httpServer = null;
+        }
+        if (mSharedPreferences.getBoolean("http-server", true)) {
+            startHttpServer();
+        }
+        if (mListener != null) {
+            mListener.onMessage();
+        }
     }
 
     @Override

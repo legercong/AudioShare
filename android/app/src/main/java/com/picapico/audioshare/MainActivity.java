@@ -140,17 +140,50 @@ public class MainActivity extends AppCompatActivity {
         btnRoot.setOnClickListener(v -> runRootKeepAlive(prefs));
 
         btnBattery.setOnClickListener(v -> {
+            // ColorOS/氧OS 深链直达本应用的"耗电行为控制"页（参数经逆向 PowerUsageModelActivity 验证）
+            Intent oplusAppIntent = new Intent();
+            oplusAppIntent.setComponent(new ComponentName("com.oplus.battery",
+                    "com.oplus.powermanager.fuelgaue.PowerControlActivity"));
+            oplusAppIntent.putExtra("title", getAppLabel());
+            oplusAppIntent.putExtra("pkgName", getPackageName());
+            oplusAppIntent.putExtra("callingSource", -1);
+            oplusAppIntent.putExtra("drainType", "APP");
+            oplusAppIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             try {
-                Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
-                intent.setData(Uri.parse("package:" + getPackageName()));
-                startActivity(intent);
-            } catch (Exception e) {
-                try {
-                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.parse("package:" + getPackageName())));
-                } catch (Exception ignored) {
-                }
+                startActivity(oplusAppIntent);
+                return;
+            } catch (Exception ignored) {
             }
+            // 该页面在部分系统上未导出，普通应用无法直接拉起；有 root 时借 su am start 绕过
+            new Thread(() -> {
+                boolean viaSu = startPowerControlViaSu();
+                runOnUiThread(() -> {
+                    if (viaSu) return;
+                    // 退回 ColorOS 应用耗电管理列表页（已导出）
+                    Intent oplusIntent = new Intent("oplus.intent.action.power_control");
+                    oplusIntent.setComponent(new ComponentName("com.oplus.battery",
+                            "com.oplus.powermanager.fuelgaue.PowerUsageModelActivity"));
+                    oplusIntent.addCategory("oplus.intent.category.START_FROM_SETTINGS_MAIN_PAGE");
+                    try {
+                        startActivity(oplusIntent);
+                        return;
+                    } catch (Exception ignored) {
+                    }
+                    // 其他系统：有 root 直接落地"不限制"策略，无 root 打开应用详情页手动设置
+                    boolean rooted = tryApplyBatteryUnrestricted(prefs);
+                    runOnUiThread(() -> {
+                        if (rooted) {
+                            Toast.makeText(this, R.string.battery_applied, Toast.LENGTH_SHORT).show();
+                        } else {
+                            try {
+                                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.parse("package:" + getPackageName())));
+                            } catch (Exception ignored) {
+                            }
+                        }
+                    });
+                });
+            }).start();
         });
 
         btnApplyPorts.setOnClickListener(v -> {
@@ -163,12 +196,50 @@ public class MainActivity extends AppCompatActivity {
             prefs.edit().putInt("audio-port", audioPort).putInt("http-port", httpPort).apply();
             dialog.dismiss();
             Intent service = new Intent(this, TcpService.class);
-            stopService(service);
+            service.setAction(TcpService.ACTION_REBIND_PORTS);
             startService(service);
-            bindService(service, connection, Context.BIND_AUTO_CREATE);
         });
 
         dialog.show();
+    }
+
+    private String getAppLabel() {
+        try {
+            PackageManager pm = getPackageManager();
+            return pm.getApplicationInfo(getPackageName(), 0).loadLabel(pm).toString();
+        } catch (Exception e) {
+            return getString(R.string.app_name);
+        }
+    }
+
+    /**
+     * 通过 su am start 拉起未导出的 ColorOS 单应用耗电授权页。
+     * 成功标志：am 输出 "Starting:" 且退出码为 0、无 Error/Exception。
+     */
+    private boolean startPowerControlViaSu() {
+        String cmd = "am start -n com.oplus.battery/com.oplus.powermanager.fuelgaue.PowerControlActivity"
+                + " --es title \"" + getAppLabel() + "\""
+                + " --es pkgName " + getPackageName()
+                + " --ei callingSource -1 --es drainType APP";
+        try {
+            Process process = Runtime.getRuntime().exec("su");
+            java.io.DataOutputStream os = new java.io.DataOutputStream(process.getOutputStream());
+            os.write((cmd + "\nexit\n").getBytes("UTF-8"));
+            os.flush();
+            java.io.BufferedReader reader = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(process.getInputStream(), "UTF-8"));
+            StringBuilder out = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                out.append(line).append('\n');
+            }
+            int exit = process.waitFor();
+            String result = out.toString();
+            return exit == 0 && result.contains("Starting:")
+                    && !result.contains("Error") && !result.contains("Exception");
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private static int parsePort(String text) {
@@ -226,6 +297,37 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
         }).start();
+    }
+
+    /**
+     * 有 root 时直接落地"电池优化=不限制"策略（ColorOS 上 ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+     * 常被静默拦截，且系统电池优化列表页为空白，无法手动操作）。
+     * 无 root 时返回 false，由调用方打开应用详情页让用户手动设置。
+     */
+    private boolean tryApplyBatteryUnrestricted(SharedPreferences prefs) {
+        String pkg = getPackageName();
+        String[] cmds = {
+                "dumpsys deviceidle whitelist +" + pkg,
+                "am set-standby-bucket " + pkg + " 10",
+                "cmd appops set " + pkg + " RUN_ANY_IN_BACKGROUND allow"
+        };
+        try {
+            Process process = Runtime.getRuntime().exec("su");
+            java.io.DataOutputStream os = new java.io.DataOutputStream(process.getOutputStream());
+            for (String cmd : cmds) {
+                os.writeBytes(cmd + "\n");
+            }
+            os.writeBytes("exit\n");
+            os.flush();
+            int exit = process.waitFor();
+            boolean ok = exit == 0;
+            if (ok) {
+                prefs.edit().putBoolean("battery-unrestricted", true).apply();
+            }
+            return ok;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private void onHttpServerRunningChanged(View v) {

@@ -20,4 +20,5 @@
     <string name="port_apply">Apply (restart required)</string>
     <string name="port_invalid">Invalid port, must be 1024–65535</string>
     <string name="accessibility_not_enabled">Please enable in Settings → Accessibility</string>
+    <string name="battery_applied">Battery optimization disabled (root)</string>
 </resources>
