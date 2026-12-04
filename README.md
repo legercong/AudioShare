@@ -10,6 +10,13 @@
 
 > **派生声明**：本仓库基于 [HeHang0/AudioShare](https://github.com/HeHang0/AudioShare) **v1.7.9** 修改而来，非原始项目。原始项目的著作权归作者 HeHang0 所有，本仓库遵循其 **Apache License 2.0** 开源协议分发，并保留原版权与许可声明（见 [LICENSE](./LICENSE)）。
 
+## 下载
+
+编译好的成品见 [Releases](https://github.com/legercong/AudioShare/releases/tag/v1.8.0-mod)：
+
+- **手机版** [AudioShare.apk](https://github.com/legercong/AudioShare/releases/download/v1.8.0-mod/AudioShare.apk)（arm64-v8a，Android 5.0+；从旧 32 位版升级需先卸载）
+- **电脑端** [AudioShare-Windows.zip](https://github.com/legercong/AudioShare/releases/download/v1.8.0-mod/AudioShare-Windows.zip)（Win10/11 免安装，解压后双击 `AudioShare.exe`）
+
 ## 本仓库相对原版的修改
 
 1. **Android 端改为 64 位编译**

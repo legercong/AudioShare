@@ -8,6 +8,13 @@ English | [简体中文](./README.md)
 
 > **Derived work notice**: This repository is a modified version based on [HeHang0/AudioShare](https://github.com/HeHang0/AudioShare) **v1.7.9** and is not the original project. Copyright of the original project belongs to its author HeHang0. This repository is distributed under the original **Apache License 2.0**, retaining the original copyright and license notices (see [LICENSE](./LICENSE)).
 
+## Downloads
+
+Prebuilt binaries are available in [Releases](https://github.com/legercong/AudioShare/releases/tag/v1.8.0-mod):
+
+- **Android** [AudioShare.apk](https://github.com/legercong/AudioShare/releases/download/v1.8.0-mod/AudioShare.apk) (arm64-v8a, Android 5.0+; uninstall the old 32-bit build before installing)
+- **Windows** [AudioShare-Windows.zip](https://github.com/legercong/AudioShare/releases/download/v1.8.0-mod/AudioShare-Windows.zip) (no install needed on Win10/11, just run `AudioShare.exe`)
+
 ## Changes in this repository (vs. original)
 
 1. **Android built for 64-bit**
